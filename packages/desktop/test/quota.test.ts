@@ -1,7 +1,7 @@
-const test = require('node:test');
-const assert = require('node:assert');
-const q = require('../lib/quota');
-const r = require('../lib/runner');
+import test from 'node:test';
+import assert from 'node:assert';
+import * as q from '../lib/quota';
+import * as r from '../lib/runner';
 
 test('vcpus', () => {
   assert.equal(q.vcpusFor('m7g', '12xlarge'), 48);

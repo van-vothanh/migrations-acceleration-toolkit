@@ -1,21 +1,26 @@
-const { spawn } = require('node:child_process');
+import { spawn } from 'node:child_process';
+import type { CommandResult } from './types';
+
+export interface RunOptions {
+  onData?: (chunk: string) => void;
+  cwd?: string;
+}
 
 // Run a command, streaming each chunk to onData. Resolves {code, output}.
-function run(cmd, args, { onData, cwd } = {}) {
+export function run(cmd: string, args: string[], { onData, cwd }: RunOptions = {}): Promise<CommandResult> {
   return new Promise((resolve) => {
     let output = '';
     let child;
     try {
       child = spawn(cmd, args, { cwd });
     } catch (e) {
-      return resolve({ code: -1, output: String(e) });
+      resolve({ code: -1, output: String(e) });
+      return;
     }
-    const handle = (d) => { const s = d.toString(); output += s; if (onData) onData(s); };
+    const handle = (d: Buffer) => { const s = d.toString(); output += s; if (onData) onData(s); };
     child.stdout.on('data', handle);
     child.stderr.on('data', handle);
     child.on('error', (e) => resolve({ code: -1, output: output + String(e) }));
     child.on('close', (code) => resolve({ code, output }));
   });
 }
-
-module.exports = { run };

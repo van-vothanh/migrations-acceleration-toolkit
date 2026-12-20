@@ -1,9 +1,10 @@
 // Builds `docker` argument lists for running steps in the cdk-runner image.
-const path = require('node:path');
+import path from 'node:path';
+import type { RunnerContext } from './types';
 
-const CONTAINER = 'mat-cdk-runner';
+export const CONTAINER = 'mat-cdk-runner';
 
-function dockerSocketMount(platform) {
+export function dockerSocketMount(platform: NodeJS.Platform): string {
   // Docker Desktop on Windows exposes the daemon to Linux containers through
   // this POSIX-style path (the named pipe itself cannot be bind mounted).
   return platform === 'win32'
@@ -11,20 +12,22 @@ function dockerSocketMount(platform) {
     : '/var/run/docker.sock:/var/run/docker.sock';
 }
 
-function awsMount(home) {
+function awsMount(home: string): string {
   return `${path.join(home, '.aws')}:/root/.aws:ro`;
 }
 
-function passthroughEnv(env) {
-  const args = [];
+function passthroughEnv(env: NodeJS.ProcessEnv): string[] {
+  const args: string[] = [];
   for (const k of ['AWS_PROFILE', 'AWS_REGION', 'AWS_DEFAULT_REGION']) {
     if (env[k]) args.push('-e', `${k}=${env[k]}`);
   }
   return args;
 }
 
+type RunnerBase = Pick<RunnerContext, 'image' | 'home' | 'env'>;
+
 // One-shot command (preflight checks).
-function runArgs({ image, home, env, cmd }) {
+export function runArgs({ image, home, env, cmd }: RunnerBase & { cmd: string[] }): string[] {
   return [
     'run', '--rm',
     '-v', awsMount(home),
@@ -35,7 +38,9 @@ function runArgs({ image, home, env, cmd }) {
 
 // Long-lived container so build, bootstrap and deploy share state while the
 // UI can ask questions between steps (e.g. "Build failed - deploy anyway?").
-function startArgs({ image, repoRoot, home, platform, env }) {
+export function startArgs(
+  { image, repoRoot, home, platform, env }: RunnerBase & Pick<RunnerContext, 'repoRoot' | 'platform'>,
+): string[] {
   return [
     'run', '-d', '--name', CONTAINER,
     '-v', awsMount(home),
@@ -47,18 +52,18 @@ function startArgs({ image, repoRoot, home, platform, env }) {
   ];
 }
 
-const execArgs = (cmd) => ['exec', CONTAINER, 'bash', '-c', cmd];
+export const execArgs = (cmd: string): string[] => ['exec', CONTAINER, 'bash', '-c', cmd];
 
 // Same chain as deploy.sh lines 314-316
-const BUILD_CMD =
+export const BUILD_CMD =
   '(cd engines/database && npm ci && npm run build) && pnpm install --frozen-lockfile && pnpm build:all';
 
-const BOOTSTRAP_CMD = 'cd packages/infra && cdk bootstrap';
-const DEPLOY_CMD = 'cd packages/infra && cdk deploy --require-approval=never';
+export const BOOTSTRAP_CMD = 'cd packages/infra && cdk bootstrap';
+export const DEPLOY_CMD = 'cd packages/infra && cdk deploy --require-approval=never';
 
 // Mirrors generate_self_signed_cert/import_certificate_to_acm in deploy.sh.
 // Prints the ARN on the final line prefixed with CERTIFICATE_ARN=.
-const CERT_CMD = [
+export const CERT_CMD = [
   'set -e',
   'mkdir -p packages/infra/certs',
   'openssl req -x509 -newkey rsa:2048 -sha256 -days 365 -nodes -keyout packages/infra/certs/private.key -out packages/infra/certs/certificate.pem -subj "/CN=mat.internal" -addext "subjectAltName=DNS:mat.internal"',
@@ -68,7 +73,7 @@ const CERT_CMD = [
 ].join('\n');
 
 // Local-run bundle build; exports dist/ to the host.
-function bundleArgs({ image, repoRoot }) {
+export function bundleArgs({ image, repoRoot }: Pick<RunnerContext, 'image' | 'repoRoot'>): string[] {
   return [
     'run', '--rm',
     '-v', `${path.join(repoRoot, 'dist')}:/app/dist`,
@@ -76,8 +81,3 @@ function bundleArgs({ image, repoRoot }) {
     'pnpm nx run-many -t bundle --projects=@mat/frontend,@mat/backend,@mat/kiro-agent --output-style=stream',
   ];
 }
-
-module.exports = {
-  CONTAINER, runArgs, startArgs, execArgs, bundleArgs, dockerSocketMount,
-  BUILD_CMD, BOOTSTRAP_CMD, DEPLOY_CMD, CERT_CMD,
-};

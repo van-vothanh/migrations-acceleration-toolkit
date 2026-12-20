@@ -1,0 +1,78 @@
+const $ = (id: string): HTMLElement => {
+  const el = document.getElementById(id);
+  if (!el) throw new Error(`#${id} not found`);
+  return el;
+};
+
+const SIZES: Record<string, string[]> = {
+  t4g: ['large', 'xlarge', '2xlarge'],
+  m7g: ['large', 'xlarge', '2xlarge', '4xlarge', '8xlarge', '12xlarge', '16xlarge'],
+};
+
+// lib.dom.d.ts does not model a form's dynamic named-control properties
+// (form.instanceClass etc.), even though browsers support them at runtime.
+interface DeployForm extends HTMLFormElement {
+  instanceClass: HTMLSelectElement;
+  instanceSize: HTMLSelectElement;
+  dataStorage: HTMLSelectElement;
+  ebsVolumeSize: HTMLInputElement;
+  chatAgent: HTMLSelectElement;
+  chatModel: HTMLInputElement;
+  adminUserEmail: HTMLInputElement;
+}
+
+const form = $('form') as DeployForm;
+const logEl = $('log');
+
+function show(id: string): void {
+  for (const s of ['picker', 'local', 'deploy']) $(s).classList.toggle('hidden', s !== id);
+}
+
+function fillSizes(selected?: string): void {
+  const sizes = SIZES[form.instanceClass.value];
+  form.instanceSize.replaceChildren(...sizes.map((s) => new Option(s, s)));
+  form.instanceSize.value = selected && sizes.includes(selected) ? selected : 'large';
+}
+
+function toggleEbs(): void {
+  form.ebsVolumeSize.disabled = form.dataStorage.value !== 'ebs';
+}
+
+window.mat.onLog((s) => {
+  logEl.textContent += s;
+  logEl.scrollTop = logEl.scrollHeight;
+});
+
+$('pick-local').onclick = () => show('local');
+$('pick-deploy').onclick = async () => {
+  const ctx = await window.mat.readContext();
+  for (const [k, v] of Object.entries(ctx)) {
+    const el = form.elements.namedItem(k);
+    if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) el.value = v;
+  }
+  fillSizes(ctx.instanceSize);
+  toggleEbs();
+  show('deploy');
+};
+form.instanceClass.onchange = () => fillSizes();
+form.dataStorage.onchange = toggleEbs;
+
+$('local-start').onclick = async () => {
+  $('error').textContent = '';
+  logEl.classList.remove('hidden');
+  const r = await window.mat.startLocal();
+  if (!r.ok) { $('error').textContent = r.error; return; }
+  const wv = document.createElement('webview');
+  wv.src = r.url;
+  $('view').replaceChildren(wv);
+};
+
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  $('error').textContent = '';
+  logEl.classList.remove('hidden');
+  const values = Object.fromEntries(new FormData(form)) as Record<string, string>;
+  const r = await window.mat.startDeploy(values);
+  if (!r.ok) $('error').textContent = r.error;
+  else logEl.textContent += `\nDeploy ${r.result}\n`;
+};

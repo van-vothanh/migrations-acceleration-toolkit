@@ -8,6 +8,13 @@ Node/pnpm/CDK/AWS CLI/openssl work runs in the `cdk-runner` image
 This package is excluded from the pnpm workspace (like `engines/database`) and
 uses npm, so Electron is not installed in the cdk-runner image.
 
+Source is TypeScript, compiled in place next to each `.ts` file (no `dist/`):
+`npm run build` runs `tsc` twice, once for the main/preload/lib/test files
+(Node-targeted) and once for `renderer/renderer.ts` (DOM-targeted, since it
+runs in the browser-like renderer process and can't share lib settings with
+the Node side). `npm start`, `npm test` and `npm run package` all run the
+build first.
+
 ```bash
 cd packages/desktop
 npm install

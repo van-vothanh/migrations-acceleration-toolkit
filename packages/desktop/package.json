@@ -6,15 +6,18 @@
   "main": "main.js",
   "license": "Apache-2.0",
   "scripts": {
-    "start": "electron .",
-    "test": "node --test test/*.test.js",
-    "package": "electron-builder --dir"
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.renderer.json",
+    "start": "npm run build && electron .",
+    "test": "npm run build && node --test test/*.test.js",
+    "package": "npm run build && electron-builder --dir"
   },
   "mat": {
     "cdkRunnerImage": "public.ecr.aws/mat/mat-cdk-runner:0.0.1"
   },
   "devDependencies": {
+    "@types/node": "22.18.8",
     "electron": "^33.0.0",
-    "electron-builder": "^25.0.0"
+    "electron-builder": "^25.0.0",
+    "typescript": "~5.9.2"
   }
 }

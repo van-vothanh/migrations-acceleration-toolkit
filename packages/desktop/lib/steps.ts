@@ -1,31 +1,51 @@
 // Orchestrates the local-run and deploy flows. UI-independent: callers inject
 // `log` (stream sink) and `confirm` (async yes/no dialog).
-const path = require('node:path');
-const http = require('node:http');
-const { run } = require('./proc');
-const runner = require('./runner');
-const quota = require('./quota');
-const { readContext, writeContext, validate } = require('./context');
+import path from 'node:path';
+import http from 'node:http';
+import fs from 'node:fs';
+import { run } from './proc';
+import * as runner from './runner';
+import * as quota from './quota';
+import { readContext, writeContext, validate } from './context';
+import type { DesktopContext, RunnerContext } from './types';
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export type LogFn = (chunk: string) => void;
+export type ConfirmFn = (message: string) => Promise<boolean>;
 
-async function dockerPreflight() {
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+export async function dockerPreflight(): Promise<void> {
   const r = await run('docker', ['info']);
   if (r.code !== 0) throw new Error('Docker is not running. Start Docker and try again.');
 }
 
-function checkHealth(url) {
+type HealthCheck = (url: string) => Promise<boolean>;
+
+function checkHealth(url: string): Promise<boolean> {
   return new Promise((resolve) => {
-    const req = http.get(url, (res) => { res.resume(); resolve(res.statusCode >= 200 && res.statusCode < 300); });
+    const req = http.get(url, (res) => {
+      res.resume();
+      resolve((res.statusCode ?? 0) >= 200 && (res.statusCode ?? 0) < 300);
+    });
     req.on('error', () => resolve(false));
     req.setTimeout(3000, () => { req.destroy(); resolve(false); });
   });
 }
 
-async function runLocal(ctx, log, { health = checkHealth, attempts = 120, intervalMs = 5000 } = {}) {
+interface RunLocalOptions {
+  health?: HealthCheck;
+  attempts?: number;
+  intervalMs?: number;
+}
+
+export async function runLocal(
+  ctx: RunnerContext,
+  log: LogFn,
+  { health = checkHealth, attempts = 120, intervalMs = 5000 }: RunLocalOptions = {},
+): Promise<string> {
   const { image, repoRoot } = ctx;
   await dockerPreflight();
-  require('node:fs').mkdirSync(path.join(repoRoot, 'dist'), { recursive: true });
+  fs.mkdirSync(path.join(repoRoot, 'dist'), { recursive: true });
   log('==> Building bundles in the cdk-runner image\n');
   const b = await run('docker', runner.bundleArgs({ image, repoRoot }), { onData: log });
   if (b.code !== 0) throw new Error('Bundle build failed');
@@ -44,53 +64,75 @@ async function runLocal(ctx, log, { health = checkHealth, attempts = 120, interv
   throw new Error('Timed out waiting for mat-platform healthcheck');
 }
 
-function runnerBase(ctx) {
+function runnerBase(ctx: RunnerContext) {
   return { image: ctx.image, home: ctx.home, env: ctx.env };
 }
 
-async function docker(ctx, cmd, onData) {
+async function docker(ctx: RunnerContext, cmd: string[], onData?: LogFn) {
   return run('docker', runner.runArgs({ ...runnerBase(ctx), cmd }), { onData });
 }
 
-// Returns {account, arn, region}
-async function checkAuth(ctx, log) {
+interface AuthInfo {
+  account: string;
+  arn: string;
+  region: string;
+}
+
+async function checkAuth(ctx: RunnerContext, log: LogFn): Promise<AuthInfo> {
   const r = await docker(ctx, ['aws', 'sts', 'get-caller-identity', '--output', 'json']);
   if (r.code !== 0) throw new Error(`AWS authentication failed (check ~/.aws / SSO login):\n${r.output}`);
   const id = JSON.parse(r.output);
   const reg = await docker(ctx, ['aws', 'configure', 'get', 'region']);
-  const region = (ctx.env.AWS_REGION || ctx.env.AWS_DEFAULT_REGION || reg.output.trim() || 'unknown');
+  const region = ctx.env.AWS_REGION || ctx.env.AWS_DEFAULT_REGION || reg.output.trim() || 'unknown';
   log(`AWS account ${id.Account} (${id.Arn}), region ${region}\n`);
   return { account: id.Account, arn: id.Arn, region };
 }
 
-async function isBootstrapped(ctx) {
+async function isBootstrapped(ctx: RunnerContext): Promise<boolean> {
   const r = await docker(ctx, ['aws', 'cloudformation', 'describe-stacks', '--stack-name', 'CDKToolkit']);
   return r.code === 0;
 }
 
-async function checkQuota(ctx, values) {
+type QuotaCheck = { unknown: true; needed: number } | quota.QuotaEvaluation;
+
+export async function checkQuota(
+  ctx: RunnerContext,
+  values: Pick<DesktopContext, 'instanceClass' | 'instanceSize'>,
+): Promise<QuotaCheck> {
   const needed = quota.vcpusFor(values.instanceClass, values.instanceSize);
-  const q = await docker(ctx, ['aws', 'service-quotas', 'get-service-quota', '--service-code', 'ec2',
-    '--quota-code', quota.QUOTA_CODE, '--query', 'Quota.Value', '--output', 'text']);
-  const u = await docker(ctx, ['aws', 'ec2', 'describe-instances', '--filters', 'Name=instance-state-name,Values=running',
-    '--query', 'Reservations[].Instances[].[InstanceType,CpuOptions.CoreCount,CpuOptions.ThreadsPerCore]', '--output', 'json']);
+  const q = await docker(ctx, [
+    'aws', 'service-quotas', 'get-service-quota', '--service-code', 'ec2',
+    '--quota-code', quota.QUOTA_CODE, '--query', 'Quota.Value', '--output', 'text',
+  ]);
+  const u = await docker(ctx, [
+    'aws', 'ec2', 'describe-instances', '--filters', 'Name=instance-state-name,Values=running',
+    '--query', 'Reservations[].Instances[].[InstanceType,CpuOptions.CoreCount,CpuOptions.ThreadsPerCore]', '--output', 'json',
+  ]);
   if (q.code !== 0 || u.code !== 0) return { unknown: true, needed };
   return quota.evaluate({
     quota: Number(q.output.trim()), used: quota.runningStandardVcpus(JSON.parse(u.output)), needed,
   });
 }
 
-async function deploy(ctx, values, { log, confirm }) {
+export type DeployResult = 'cancelled' | 'deployed';
+
+export async function deploy(
+  ctx: RunnerContext,
+  values: DesktopContext,
+  { log, confirm }: { log: LogFn; confirm: ConfirmFn },
+): Promise<DeployResult> {
   const errors = validate(values);
   if (errors.length) throw new Error(errors.join('\n'));
   await dockerPreflight();
   const who = await checkAuth(ctx, log);
   const qr = await checkQuota(ctx, values);
-  if (qr.unknown) {
+  if ('unknown' in qr) {
     log('Could not read the EC2 vCPU quota; skipping the quota check.\n');
   } else {
     log(`EC2 vCPU quota: ${qr.used}/${qr.quota} in use, deploy needs ${qr.needed}\n`);
-    if (!qr.ok && !(await confirm(`This deploy needs ${qr.needed} vCPUs but only ${qr.available} are available in your Running On-Demand Standard instances quota. Continue anyway?`))) {
+    if (!qr.ok && !(await confirm(
+      `This deploy needs ${qr.needed} vCPUs but only ${qr.available} are available in your Running On-Demand Standard instances quota. Continue anyway?`,
+    ))) {
       return 'cancelled';
     }
   }
@@ -99,9 +141,13 @@ async function deploy(ctx, values, { log, confirm }) {
   writeContext(ctx.repoRoot, values);
 
   await run('docker', ['rm', '-f', runner.CONTAINER]);
-  const started = await run('docker', runner.startArgs({ ...runnerBase(ctx), repoRoot: ctx.repoRoot, platform: ctx.platform }), { onData: log });
+  const started = await run(
+    'docker',
+    runner.startArgs({ ...runnerBase(ctx), repoRoot: ctx.repoRoot, platform: ctx.platform }),
+    { onData: log },
+  );
   if (started.code !== 0) throw new Error('Could not start the cdk-runner container');
-  const exec = (cmd) => run('docker', runner.execArgs(cmd), { onData: log });
+  const exec = (cmd: string) => run('docker', runner.execArgs(cmd), { onData: log });
   try {
     const hasZone = values.hostedZoneId && values.hostedZoneName;
     if (!hasZone && !readContext(ctx.repoRoot).tlsCertificateArn) {
@@ -125,5 +171,3 @@ async function deploy(ctx, values, { log, confirm }) {
     await run('docker', ['rm', '-f', runner.CONTAINER]);
   }
 }
-
-module.exports = { runLocal, deploy, dockerPreflight, checkQuota };

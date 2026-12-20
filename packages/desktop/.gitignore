@@ -1,0 +1,15 @@
+# Compiled output of tsconfig.json and tsconfig.renderer.json (declaration
+# emit is off, so no .d.ts is generated - renderer/global.d.ts is hand-written
+# source, not an artifact). The .ts sources are the committed artifact.
+/main.js
+/main.js.map
+/preload.js
+/preload.js.map
+/lib/*.js
+/lib/*.js.map
+/test/*.js
+/test/*.js.map
+/renderer/renderer.js
+/renderer/renderer.js.map
+
+node_modules/
