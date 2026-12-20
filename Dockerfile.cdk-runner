@@ -27,6 +27,7 @@ WORKDIR /app
 # Same pattern as the builder stage in Dockerfile.build
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY nx.json tsconfig.base.json tsconfig.json ./
+COPY scripts ./scripts
 COPY packages ./packages
 COPY engines ./engines
 
