@@ -28,6 +28,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY nx.json tsconfig.base.json tsconfig.json ./
 COPY scripts ./scripts
+COPY tools ./tools
 COPY packages ./packages
 COPY engines ./engines
 
