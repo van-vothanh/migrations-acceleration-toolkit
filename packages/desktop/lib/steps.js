@@ -25,6 +25,7 @@ function checkHealth(url) {
 async function runLocal(ctx, log, { health = checkHealth, attempts = 120, intervalMs = 5000 } = {}) {
   const { image, repoRoot } = ctx;
   await dockerPreflight();
+  require('node:fs').mkdirSync(path.join(repoRoot, 'dist'), { recursive: true });
   log('==> Building bundles in the cdk-runner image\n');
   const b = await run('docker', runner.bundleArgs({ image, repoRoot }), { onData: log });
   if (b.code !== 0) throw new Error('Bundle build failed');

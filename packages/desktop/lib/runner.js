@@ -47,7 +47,7 @@ function startArgs({ image, repoRoot, home, platform, env }) {
   ];
 }
 
-const execArgs = (cmd) => ['exec', CONTAINER, 'bash', '-lc', cmd];
+const execArgs = (cmd) => ['exec', CONTAINER, 'bash', '-c', cmd];
 
 // Same chain as deploy.sh lines 314-316
 const BUILD_CMD =
@@ -72,7 +72,7 @@ function bundleArgs({ image, repoRoot }) {
   return [
     'run', '--rm',
     '-v', `${path.join(repoRoot, 'dist')}:/app/dist`,
-    image, 'bash', '-lc',
+    image, 'bash', '-c',
     'pnpm nx run-many -t bundle --projects=@mat/frontend,@mat/backend,@mat/kiro-agent --output-style=stream',
   ];
 }

@@ -7,7 +7,7 @@
   "license": "Apache-2.0",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/",
+    "test": "node --test test/*.test.js",
     "package": "electron-builder --dir"
   },
   "mat": {
