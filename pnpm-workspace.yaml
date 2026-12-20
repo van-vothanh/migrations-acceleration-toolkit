@@ -3,6 +3,7 @@ packages:
   - packages/common/*
   - engines/core/*
   - tools/*
+  - '!packages/desktop'
   - '!engines/database/**'
 
 onlyBuiltDependencies:

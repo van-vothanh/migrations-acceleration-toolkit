@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src http://localhost:4200; style-src 'self' 'unsafe-inline'" />
+  <title>Migration Acceleration Toolkit</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 1.5rem; }
+    .hidden { display: none; }
+    label { display: block; margin: .5rem 0 .1rem; font-size: .9rem; }
+    input, select { width: 22rem; padding: .3rem; }
+    button { padding: .5rem 1rem; margin: .5rem .5rem 0 0; }
+    pre { background: #111; color: #ddd; padding: .75rem; height: 16rem; overflow: auto; }
+    #error { color: #b00020; white-space: pre-wrap; }
+    webview { width: 100%; height: 85vh; }
+  </style>
+</head>
+<body>
+  <h1>Migration Acceleration Toolkit</h1>
+  <section id="picker">
+    <button id="pick-local">Run locally</button>
+    <button id="pick-deploy">Deploy to AWS</button>
+  </section>
+
+  <section id="local" class="hidden">
+    <p>Builds the bundles and starts MAT with Docker Compose.</p>
+    <button id="local-start">Start</button>
+  </section>
+
+  <section id="deploy" class="hidden">
+    <form id="form">
+      <label>Hosted zone ID <input name="hostedZoneId" /></label>
+      <label>Hosted zone name <input name="hostedZoneName" /></label>
+      <label>Domain name <input name="domainName" /></label>
+      <label>Cognito user pool ID <input name="cognitoUserPoolId" /></label>
+      <label>Cognito user pool domain <input name="cognitoUserPoolDomain" /></label>
+      <label>Instance class
+        <select name="instanceClass"><option>t4g</option><option>m7g</option></select></label>
+      <label>Instance size
+        <select name="instanceSize"></select></label>
+      <label>Data storage
+        <select name="dataStorage"><option>ebs</option><option>efs</option></select></label>
+      <label>EBS volume size (GB) <input name="ebsVolumeSize" /></label>
+      <label>Chat agent
+        <select name="chatAgent"><option>strands</option><option>kiro</option></select></label>
+      <label>Chat model <input name="chatModel" /></label>
+      <label>Admin user email <input name="adminUserEmail" type="email" required /></label>
+      <button type="submit">Deploy</button>
+    </form>
+  </section>
+
+  <p id="error"></p>
+  <pre id="log" class="hidden"></pre>
+  <div id="view"></div>
+  <script src="renderer.js"></script>
+</body>
+</html>
