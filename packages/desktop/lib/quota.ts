@@ -1,3 +1,8 @@
+/**
+ * Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 // EC2 vCPU quota check (L-1216C47A: Running On-Demand Standard instances).
 export const QUOTA_CODE = 'L-1216C47A';
 // Standard families counted by that quota: A, C, D, H, I, M, R, T, Z

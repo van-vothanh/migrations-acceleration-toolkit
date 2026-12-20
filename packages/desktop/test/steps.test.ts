@@ -1,3 +1,8 @@
+/**
+ * Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 // Drives lib/steps.ts against a fake `docker` executable on PATH.
 import test from 'node:test';
 import assert from 'node:assert';

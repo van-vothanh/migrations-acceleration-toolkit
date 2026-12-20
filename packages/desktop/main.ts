@@ -1,3 +1,7 @@
+/**
+ * Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
 import { app, BrowserWindow, ipcMain, dialog } from 'electron';
 import path from 'node:path';
 import os from 'node:os';

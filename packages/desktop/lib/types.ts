@@ -1,3 +1,8 @@
+/**
+ * Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 // Shared shapes for the lib/ and main-process modules (Node-targeted
 // program). renderer.ts compiles under a separate DOM-targeted program and
 // does not import this file - see renderer/global.d.ts.

@@ -1,3 +1,8 @@
+/**
+ * Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 // Loads main.js with a mocked `electron` to check IPC wiring and the close guard.
 import test from 'node:test';
 import assert from 'node:assert';

@@ -1,3 +1,8 @@
+/**
+ * Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 // Orchestrates the local-run and deploy flows. UI-independent: callers inject
 // `log` (stream sink) and `confirm` (async yes/no dialog).
 import path from 'node:path';

@@ -1,3 +1,8 @@
+/**
+ * Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 // Ambient types for the API preload.ts exposes via contextBridge. This
 // program compiles against the DOM lib, not Node's, so it declares its own
 // plain shapes instead of importing lib/types.ts.

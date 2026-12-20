@@ -1,3 +1,8 @@
+/**
+ * Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 // Builds `docker` argument lists for running steps in the cdk-runner image.
 import path from 'node:path';
 import type { RunnerContext } from './types';

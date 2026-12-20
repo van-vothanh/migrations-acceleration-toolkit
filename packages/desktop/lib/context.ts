@@ -1,3 +1,8 @@
+/**
+ * Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 // Read/write packages/infra/cdk.context.json using the same keys and rules as
 // read_cdk_context()/update_cdk_context() in deploy.sh, so CLI and GUI are
 // interchangeable.

@@ -1,3 +1,7 @@
+/**
+ * Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
 import test from 'node:test';
 import assert from 'node:assert';
 import * as q from '../lib/quota';
