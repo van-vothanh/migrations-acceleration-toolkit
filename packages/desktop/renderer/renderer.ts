@@ -74,8 +74,13 @@ function toggleEbs(): void {
   form.ebsVolumeSize.disabled = form.dataStorage.value !== 'ebs';
 }
 
+// appendChild, not `logEl.textContent += s`: += reads the whole existing
+// text, appends, and writes it back as one new node, so a long build (lint +
+// compile + test + synth across every package) makes each chunk slower than
+// the last - the renderer falls behind and visibly "catches up" long after
+// the build itself has finished. A new text node per chunk stays O(1).
 window.mat.onLog((s) => {
-  logEl.textContent += s;
+  logEl.appendChild(document.createTextNode(s));
   logEl.scrollTop = logEl.scrollHeight;
 });
 
@@ -134,7 +139,7 @@ form.onsubmit = async (e) => {
     const values = Object.fromEntries(new FormData(form)) as Record<string, string>;
     const r = await window.mat.startDeploy(values);
     if (!r.ok) $('error').textContent = r.error;
-    else logEl.textContent += `\nDeploy ${r.result}\n`;
+    else logEl.appendChild(document.createTextNode(`\nDeploy ${r.result}\n`));
   } finally {
     button('deploy-back').disabled = false;
   }
