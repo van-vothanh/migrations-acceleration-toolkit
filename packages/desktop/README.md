@@ -26,6 +26,10 @@ image defaults to `mat.cdkRunnerImage` in `package.json`; override with
 `MAT_CDK_RUNNER_IMAGE` (e.g. a locally built image:
 `docker build -f Dockerfile.cdk-runner -t mat-cdk-runner:dev .`).
 
+The window has two tabs: **Main** (mode picker, forms, buttons, the running
+webview) and **Logs** (the shared stdout/stderr pane). Starting a build or
+deploy switches to Logs automatically; switching back to Main doesn't lose it.
+
 - **Run locally**: `docker info` preflight, bundle build in the runner image
   (exports `dist/`), `docker compose up --build`, polls
   `http://localhost:2022/api/healthcheck`, then embeds `http://localhost:4200`.

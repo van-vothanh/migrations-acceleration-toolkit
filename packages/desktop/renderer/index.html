@@ -10,51 +10,65 @@
     label { display: block; margin: .5rem 0 .1rem; font-size: .9rem; }
     input, select { width: 22rem; padding: .3rem; }
     button { padding: .5rem 1rem; margin: .5rem .5rem 0 0; }
-    pre { background: #111; color: #ddd; padding: .75rem; height: 16rem; overflow: auto; }
+    pre { background: #111; color: #ddd; padding: .75rem; height: 70vh; overflow: auto; margin: 0; }
     #error { color: #b00020; white-space: pre-wrap; }
     webview { width: 100%; height: 85vh; }
+    nav#tabs { margin-bottom: 1rem; border-bottom: 1px solid #ccc; }
+    nav#tabs button { border: none; border-bottom: 2px solid transparent; background: none; margin: 0 1rem 0 0; }
+    nav#tabs button.active { border-bottom-color: #0066cc; font-weight: bold; }
   </style>
 </head>
 <body>
   <h1>Migration Acceleration Toolkit</h1>
-  <section id="picker">
-    <button id="pick-local">Run locally</button>
-    <button id="pick-deploy">Deploy to AWS</button>
-  </section>
-
-  <section id="local" class="hidden">
-    <button id="local-back" type="button">&larr; Back</button>
-    <p>Builds the bundles and starts MAT with Docker Compose.</p>
-    <button id="local-start" type="button">Start</button>
-    <button id="local-stop" type="button" disabled>Stop</button>
-  </section>
-
-  <section id="deploy" class="hidden">
-    <button id="deploy-back" type="button">&larr; Back</button>
-    <form id="form">
-      <label>Hosted zone ID <input name="hostedZoneId" /></label>
-      <label>Hosted zone name <input name="hostedZoneName" /></label>
-      <label>Domain name <input name="domainName" /></label>
-      <label>Cognito user pool ID <input name="cognitoUserPoolId" /></label>
-      <label>Cognito user pool domain <input name="cognitoUserPoolDomain" /></label>
-      <label>Instance class
-        <select name="instanceClass"><option>t4g</option><option>m7g</option></select></label>
-      <label>Instance size
-        <select name="instanceSize"></select></label>
-      <label>Data storage
-        <select name="dataStorage"><option>ebs</option><option>efs</option></select></label>
-      <label>EBS volume size (GB) <input name="ebsVolumeSize" /></label>
-      <label>Chat agent
-        <select name="chatAgent"><option>strands</option><option>kiro</option></select></label>
-      <label>Chat model <input name="chatModel" /></label>
-      <label>Admin user email <input name="adminUserEmail" type="email" required /></label>
-      <button type="submit">Deploy</button>
-    </form>
-  </section>
-
+  <nav id="tabs">
+    <button id="tab-main" type="button" class="active">Main</button>
+    <button id="tab-logs" type="button">Logs</button>
+  </nav>
   <p id="error"></p>
-  <pre id="log" class="hidden"></pre>
-  <div id="view"></div>
+
+  <div id="panel-main">
+    <section id="picker">
+      <button id="pick-local">Run locally</button>
+      <button id="pick-deploy">Deploy to AWS</button>
+    </section>
+
+    <section id="local" class="hidden">
+      <button id="local-back" type="button">&larr; Back</button>
+      <p>Builds the bundles and starts MAT with Docker Compose.</p>
+      <button id="local-start" type="button">Start</button>
+      <button id="local-stop" type="button" disabled>Stop</button>
+    </section>
+
+    <section id="deploy" class="hidden">
+      <button id="deploy-back" type="button">&larr; Back</button>
+      <form id="form">
+        <label>Hosted zone ID <input name="hostedZoneId" /></label>
+        <label>Hosted zone name <input name="hostedZoneName" /></label>
+        <label>Domain name <input name="domainName" /></label>
+        <label>Cognito user pool ID <input name="cognitoUserPoolId" /></label>
+        <label>Cognito user pool domain <input name="cognitoUserPoolDomain" /></label>
+        <label>Instance class
+          <select name="instanceClass"><option>t4g</option><option>m7g</option></select></label>
+        <label>Instance size
+          <select name="instanceSize"></select></label>
+        <label>Data storage
+          <select name="dataStorage"><option>ebs</option><option>efs</option></select></label>
+        <label>EBS volume size (GB) <input name="ebsVolumeSize" /></label>
+        <label>Chat agent
+          <select name="chatAgent"><option>strands</option><option>kiro</option></select></label>
+        <label>Chat model <input name="chatModel" /></label>
+        <label>Admin user email <input name="adminUserEmail" type="email" required /></label>
+        <button type="submit">Deploy</button>
+      </form>
+    </section>
+
+    <div id="view"></div>
+  </div>
+
+  <div id="panel-logs" class="hidden">
+    <pre id="log"></pre>
+  </div>
+
   <script src="renderer.js"></script>
 </body>
 </html>

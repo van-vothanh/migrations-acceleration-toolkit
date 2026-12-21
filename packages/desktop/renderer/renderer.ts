@@ -34,6 +34,18 @@ function show(id: string): void {
   for (const s of ['picker', 'local', 'deploy']) $(s).classList.toggle('hidden', s !== id);
 }
 
+// The log pane lives in its own tab so a running build/deploy doesn't clutter
+// the form/buttons/webview; switching to 'logs' happens automatically when an
+// action starts, but the user can flip back to 'main' without losing it.
+type Tab = 'main' | 'logs';
+
+function showTab(tab: Tab): void {
+  for (const t of ['main', 'logs'] as const) {
+    $(`tab-${t}`).classList.toggle('active', t === tab);
+    $(`panel-${t}`).classList.toggle('hidden', t !== tab);
+  }
+}
+
 // idle: nothing running, Start enabled. building: bundle build / compose up /
 // healthcheck in flight, both disabled. running: MAT is up, only Stop enabled.
 type LocalState = 'idle' | 'building' | 'running';
@@ -46,7 +58,7 @@ function setLocalState(state: LocalState): void {
 function backToPicker(): void {
   $('error').textContent = '';
   logEl.textContent = '';
-  logEl.classList.add('hidden');
+  showTab('main');
   $('view').replaceChildren();
   setLocalState('idle');
   show('picker');
@@ -81,12 +93,15 @@ $('pick-deploy').onclick = async () => {
 form.instanceClass.onchange = () => fillSizes();
 form.dataStorage.onchange = toggleEbs;
 
+$('tab-main').onclick = () => showTab('main');
+$('tab-logs').onclick = () => showTab('logs');
+
 $('local-back').onclick = backToPicker;
 $('deploy-back').onclick = backToPicker;
 
 $('local-start').onclick = async () => {
   $('error').textContent = '';
-  logEl.classList.remove('hidden');
+  showTab('logs');
   button('local-back').disabled = true;
   setLocalState('building');
   try {
@@ -113,7 +128,7 @@ $('local-stop').onclick = async () => {
 form.onsubmit = async (e) => {
   e.preventDefault();
   $('error').textContent = '';
-  logEl.classList.remove('hidden');
+  showTab('logs');
   button('deploy-back').disabled = true;
   try {
     const values = Object.fromEntries(new FormData(form)) as Record<string, string>;
