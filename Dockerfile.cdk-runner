@@ -13,7 +13,7 @@ FROM public.ecr.aws/docker/library/node:22.16-slim
 # arch/libc this image can be built for, so it compiles from source).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        ca-certificates curl unzip openssl jq git docker.io python3 make g++ \
+        ca-certificates curl unzip openssl jq git python3 make g++ \
     && rm -rf /var/lib/apt/lists/*
 
 # AWS CLI v2 (pick the archive matching the image architecture)
@@ -22,6 +22,23 @@ RUN arch="$(uname -m)" \
     && unzip -q /tmp/awscliv2.zip -d /tmp \
     && /tmp/aws/install \
     && rm -rf /tmp/aws /tmp/awscliv2.zip
+
+# Docker CLI + buildx plugin, not apt's docker.io: Debian ships Docker CLI
+# 20.10, which predates `--build-context` (needs BuildKit/buildx, added in
+# CLI 23.0+) that docker-wrapper.sh passes on every build - CDK's
+# DockerImageAsset bundling fails with "unknown flag: --build-context"
+# otherwise. This container only needs the client binary; the host daemon
+# (reached through the mounted socket) does the actual building.
+RUN arch="$(uname -m)" \
+    && docker_version=29.10.2 \
+    && curl -fsSL "https://download.docker.com/linux/static/stable/${arch}/docker-${docker_version}.tgz" -o /tmp/docker-cli.tgz \
+    && tar -xzf /tmp/docker-cli.tgz -C /usr/local/bin --strip-components=1 docker/docker \
+    && rm /tmp/docker-cli.tgz \
+    && buildx_version=0.39.1 \
+    && buildx_arch="$([ "$arch" = aarch64 ] && echo arm64 || echo amd64)" \
+    && mkdir -p /usr/local/lib/docker/cli-plugins \
+    && curl -fsSL "https://github.com/docker/buildx/releases/download/v${buildx_version}/buildx-v${buildx_version}.linux-${buildx_arch}" -o /usr/local/lib/docker/cli-plugins/docker-buildx \
+    && chmod +x /usr/local/lib/docker/cli-plugins/docker-buildx
 
 RUN npm install -g pnpm
 
