@@ -4,3 +4,9 @@
 # `cd engines/database && npm ci && npm run build`. Leaving it in the graph also
 # let transient tsconfig.json files written by its tests break `nx` entirely.
 engines/database/
+# Build/synth output, never source. Nx scans every package.json it can see, and
+# a CDK asset-staging tree under dist/packages/infra/cdk.out/ can end up holding
+# a package.json with the same project name as its real source (e.g. a copy of
+# engines/core/engine), which fails graph construction with
+# MultipleProjectsWithSameNameError.
+dist/

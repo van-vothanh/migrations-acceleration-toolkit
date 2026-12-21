@@ -17,6 +17,7 @@ import {
   MOUNT_AWS_CREDENTIALS,
   TRAEFIK_API_PORT,
   TRAEFIK_MCP_PORT,
+  toHostDataPath,
 } from ':mat/common';
 
 import Docker from 'dockerode';
@@ -425,7 +426,12 @@ function generateDefaultContainerConfig(
   containerName: string,
   hostDataDir: string,
 ) {
-  const binds: string[] = [`${hostDataDir}:/data`];
+  // hostDataDir is computed from MAT_DATA_DIR, which only names a real host
+  // path when this process talks to Docker directly. Under
+  // docker-outside-of-docker (MAT_DOCKER_HOST set) the bind source goes to
+  // the HOST daemon, which can't resolve a path from inside this container's
+  // own filesystem — toHostDataPath() rewrites it onto the real host path.
+  const binds: string[] = [`${toHostDataPath(hostDataDir)}:/data`];
 
   // When MOUNT_AWS_CREDENTIALS is set, mount the host's ~/.aws directory into
   // the container so engines can use the developer's local AWS credentials.

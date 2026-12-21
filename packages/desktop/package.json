@@ -1,0 +1,23 @@
+{
+  "name": "mat-desktop",
+  "version": "0.0.1",
+  "description": "Electron wizard for running MAT locally and deploying it to AWS. Only Docker is required on the host.",
+  "private": true,
+  "main": "main.js",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.renderer.json",
+    "start": "npm run build && electron .",
+    "test": "npm run build && node --test test/*.test.js",
+    "package": "npm run build && electron-builder --dir"
+  },
+  "mat": {
+    "cdkRunnerImage": "public.ecr.aws/mat/mat-cdk-runner:0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.18.8",
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0",
+    "typescript": "~5.9.2"
+  }
+}

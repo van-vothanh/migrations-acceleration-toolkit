@@ -8,3 +8,4 @@ test-output
 node_modules/.cache
 cdk.out
 packages/infra/certs
+packages/desktop

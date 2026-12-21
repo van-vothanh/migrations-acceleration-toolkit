@@ -11,7 +11,7 @@
 #
 # Usage (standalone):
 #   cd packages/infra
-#   docker compose up --build
+#   MAT_DATA_HOST_DIR=$(pwd)/../../.mat-data docker compose up --build
 #
 # Access:
 #   Frontend: http://localhost:4200
@@ -31,12 +31,24 @@ services:
       - "4200:4200"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - mat-data:/data/mat
+      # A bind mount, not a named volume: mat-platform uses the mounted socket
+      # to launch engine containers via the HOST daemon, bind-mounting
+      # MAT_DATA_DIR-derived paths (packages/backend/src/services/engine-data-dir.ts)
+      # into them. The host daemon resolves those paths against its own
+      # filesystem, so they only exist if /data/mat is itself a real host
+      # directory — a named volume's backing storage isn't one.
+      - ../../.mat-data:/data/mat
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
       - MAT_DATA_DIR=/data/mat
       - MAT_DOCKER_HOST=host.docker.internal
+      # The real host path backing the bind mount above, so the backend can
+      # translate engine data-dir paths for the sibling containers it asks
+      # the HOST daemon to launch - see toHostDataPath() in packages/common.
+      # Left empty (a no-op) for standalone `docker compose up`; set it to
+      # this file's own directory + /../../.mat-data if running that way.
+      - MAT_DATA_HOST_DIR=${MAT_DATA_HOST_DIR:-}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:2022/api/healthcheck"]
@@ -58,7 +70,7 @@ services:
     # Read-only so the agent shares the backend's service token (written under
     # $MAT_DATA_DIR on first boot) without being able to write platform state.
     volumes:
-      - mat-data:/data/mat:ro
+      - ../../.mat-data:/data/mat:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:
@@ -68,7 +80,3 @@ services:
       mat-platform:
         condition: service_healthy
     restart: unless-stopped
-
-volumes:
-  mat-data:
-    driver: local
