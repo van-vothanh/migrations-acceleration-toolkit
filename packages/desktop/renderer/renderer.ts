@@ -32,6 +32,14 @@ function show(id: string): void {
   for (const s of ['picker', 'local', 'deploy']) $(s).classList.toggle('hidden', s !== id);
 }
 
+function backToPicker(): void {
+  $('error').textContent = '';
+  logEl.textContent = '';
+  logEl.classList.add('hidden');
+  $('view').replaceChildren();
+  show('picker');
+}
+
 function fillSizes(selected?: string): void {
   const sizes = SIZES[form.instanceClass.value];
   form.instanceSize.replaceChildren(...sizes.map((s) => new Option(s, s)));
@@ -61,22 +69,35 @@ $('pick-deploy').onclick = async () => {
 form.instanceClass.onchange = () => fillSizes();
 form.dataStorage.onchange = toggleEbs;
 
+$('local-back').onclick = backToPicker;
+$('deploy-back').onclick = backToPicker;
+
 $('local-start').onclick = async () => {
   $('error').textContent = '';
   logEl.classList.remove('hidden');
-  const r = await window.mat.startLocal();
-  if (!r.ok) { $('error').textContent = r.error; return; }
-  const wv = document.createElement('webview');
-  wv.src = r.url;
-  $('view').replaceChildren(wv);
+  ($('local-back') as HTMLButtonElement).disabled = true;
+  try {
+    const r = await window.mat.startLocal();
+    if (!r.ok) { $('error').textContent = r.error; return; }
+    const wv = document.createElement('webview');
+    wv.src = r.url;
+    $('view').replaceChildren(wv);
+  } finally {
+    ($('local-back') as HTMLButtonElement).disabled = false;
+  }
 };
 
 form.onsubmit = async (e) => {
   e.preventDefault();
   $('error').textContent = '';
   logEl.classList.remove('hidden');
-  const values = Object.fromEntries(new FormData(form)) as Record<string, string>;
-  const r = await window.mat.startDeploy(values);
-  if (!r.ok) $('error').textContent = r.error;
-  else logEl.textContent += `\nDeploy ${r.result}\n`;
+  ($('deploy-back') as HTMLButtonElement).disabled = true;
+  try {
+    const values = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const r = await window.mat.startDeploy(values);
+    if (!r.ok) $('error').textContent = r.error;
+    else logEl.textContent += `\nDeploy ${r.result}\n`;
+  } finally {
+    ($('deploy-back') as HTMLButtonElement).disabled = false;
+  }
 };
