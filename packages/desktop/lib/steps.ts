@@ -55,9 +55,14 @@ export async function runLocal(
   const b = await run('docker', runner.bundleArgs({ image, repoRoot }), { onData: log });
   if (b.code !== 0) throw new Error('Bundle build failed');
   log('==> docker compose up --build\n');
+  // MAT_DATA_HOST_DIR tells the backend (running inside mat-platform) the
+  // real host path backing its /data/mat bind mount, so it can translate
+  // paths before asking the host daemon to bind-mount them into engine
+  // containers - see toHostDataPath() in packages/common.
+  const matDataHostDir = path.join(repoRoot, '.mat-data');
   // Not awaited: compose stays attached for the lifetime of the app.
   const compose = run('docker', ['compose', 'up', '--build'], {
-    cwd: path.join(repoRoot, 'packages', 'infra'), onData: log,
+    cwd: path.join(repoRoot, 'packages', 'infra'), onData: log, env: { MAT_DATA_HOST_DIR: matDataHostDir },
   });
   let exited = false;
   compose.then((r) => { exited = true; log(`docker compose exited with code ${r.code}\n`); });

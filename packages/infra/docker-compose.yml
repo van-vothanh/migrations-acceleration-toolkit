@@ -11,7 +11,7 @@
 #
 # Usage (standalone):
 #   cd packages/infra
-#   docker compose up --build
+#   MAT_DATA_HOST_DIR=$(pwd)/../../.mat-data docker compose up --build
 #
 # Access:
 #   Frontend: http://localhost:4200
@@ -43,6 +43,12 @@ services:
     environment:
       - MAT_DATA_DIR=/data/mat
       - MAT_DOCKER_HOST=host.docker.internal
+      # The real host path backing the bind mount above, so the backend can
+      # translate engine data-dir paths for the sibling containers it asks
+      # the HOST daemon to launch - see toHostDataPath() in packages/common.
+      # Left empty (a no-op) for standalone `docker compose up`; set it to
+      # this file's own directory + /../../.mat-data if running that way.
+      - MAT_DATA_HOST_DIR=${MAT_DATA_HOST_DIR:-}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:2022/api/healthcheck"]
