@@ -29,7 +29,7 @@ WORKDIR /app
 
 # Same pattern as the builder stage in Dockerfile.build
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY nx.json tsconfig.base.json tsconfig.json .nxignore ./
+COPY nx.json tsconfig.base.json tsconfig.json .nxignore eslint.config.mjs .prettierrc .prettierignore aws-nx-plugin.config.mts vitest.workspace.ts ./
 COPY scripts ./scripts
 COPY tools ./tools
 COPY packages ./packages

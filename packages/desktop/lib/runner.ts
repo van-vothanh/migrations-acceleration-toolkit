@@ -59,9 +59,23 @@ export function startArgs(
 
 export const execArgs = (cmd: string): string[] => ['exec', CONTAINER, 'bash', '-c', cmd];
 
-// Same chain as deploy.sh lines 314-316
+// A deploy needs infra's compiled TS and the bundles its CDK stack's
+// DockerImageAssets read from dist/ (the same bundle targets
+// packages/infra/project.json's own "synth" target depends on) - not
+// `pnpm build:all`. That target also runs lint, test and checkov for every
+// project, and nx.json wires the "lint" target to a license#sync generator
+// that crashes inside this container (no .git present). None of those are
+// needed to deploy, so this skips them rather than working around them.
+// --parallel=1: Docker Desktop's default VM memory (often ~8GB, far less than
+// the host's own) can't take nx's default concurrency across this many heavy
+// bundlers (frontend's alone emits thousands of chunks) - it gets silently
+// OOM-killed mid-build, with no error, because the kernel doing the killing
+// is the VM's, not this container's. Serial is slower but actually finishes.
 export const BUILD_CMD =
-  '(cd engines/database && npm ci && npm run build) && pnpm install --frozen-lockfile && pnpm build:all';
+  '(cd engines/database && npm ci && npm run build) && pnpm install --frozen-lockfile && ' +
+  'pnpm nx run-many -t compile --all --parallel=1 && ' +
+  'pnpm nx run-many -t bundle --parallel=1 --projects=@mat/frontend,@mat/backend,@mat/kiro-agent,@mat/strands-agent,' +
+  '@mat/engine-core-api,@mat/engine-core-mcp-server,@mat/engine-core-pilet';
 
 export const BOOTSTRAP_CMD = 'cd packages/infra && cdk bootstrap';
 export const DEPLOY_CMD = 'cd packages/infra && cdk deploy --require-approval=never';
