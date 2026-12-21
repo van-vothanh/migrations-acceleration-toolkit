@@ -8,9 +8,12 @@
 #     --platform linux/amd64,linux/arm64 -t <registry>/mat-cdk-runner:<version> .
 FROM public.ecr.aws/docker/library/node:22.16-slim
 
+# python3/make/g++ are node-gyp's fallback build toolchain for engines/database's
+# `npm ci` (better-sqlite3 is a native module; no prebuilt binary matches every
+# arch/libc this image can be built for, so it compiles from source).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        ca-certificates curl unzip openssl jq git docker.io \
+        ca-certificates curl unzip openssl jq git docker.io python3 make g++ \
     && rm -rf /var/lib/apt/lists/*
 
 # AWS CLI v2 (pick the archive matching the image architecture)
