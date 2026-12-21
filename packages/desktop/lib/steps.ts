@@ -69,6 +69,15 @@ export async function runLocal(
   throw new Error('Timed out waiting for mat-platform healthcheck');
 }
 
+// `down` rather than `stop`: also removes the containers, so a later `up
+// --build` recreates them cleanly instead of reusing a stopped one.
+export async function stopLocal(ctx: RunnerContext, log: LogFn): Promise<void> {
+  const r = await run('docker', ['compose', 'down'], {
+    cwd: path.join(ctx.repoRoot, 'packages', 'infra'), onData: log,
+  });
+  if (r.code !== 0) throw new Error('docker compose down failed');
+}
+
 function runnerBase(ctx: RunnerContext) {
   return { image: ctx.image, home: ctx.home, env: ctx.env };
 }

@@ -48,6 +48,10 @@ ipcMain.handle('local:start', async () => {
   try { return { ok: true, url: await steps.runLocal(ctx(), log) }; }
   catch (e) { return { ok: false, error: (e as Error).message }; }
 });
+ipcMain.handle('local:stop', async () => {
+  try { await steps.stopLocal(ctx(), log); return { ok: true }; }
+  catch (e) { return { ok: false, error: (e as Error).message }; }
+});
 ipcMain.handle('deploy:start', async (_e, values: DesktopContext) => {
   if (busy) return { ok: false, error: 'A deployment is already running' };
   busy = true;

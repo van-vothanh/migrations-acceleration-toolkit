@@ -8,6 +8,8 @@ const $ = (id: string): HTMLElement => {
   return el;
 };
 
+const button = (id: string): HTMLButtonElement => $(id) as HTMLButtonElement;
+
 const SIZES: Record<string, string[]> = {
   t4g: ['large', 'xlarge', '2xlarge'],
   m7g: ['large', 'xlarge', '2xlarge', '4xlarge', '8xlarge', '12xlarge', '16xlarge'],
@@ -32,11 +34,21 @@ function show(id: string): void {
   for (const s of ['picker', 'local', 'deploy']) $(s).classList.toggle('hidden', s !== id);
 }
 
+// idle: nothing running, Start enabled. building: bundle build / compose up /
+// healthcheck in flight, both disabled. running: MAT is up, only Stop enabled.
+type LocalState = 'idle' | 'building' | 'running';
+
+function setLocalState(state: LocalState): void {
+  button('local-start').disabled = state !== 'idle';
+  button('local-stop').disabled = state !== 'running';
+}
+
 function backToPicker(): void {
   $('error').textContent = '';
   logEl.textContent = '';
   logEl.classList.add('hidden');
   $('view').replaceChildren();
+  setLocalState('idle');
   show('picker');
 }
 
@@ -75,29 +87,40 @@ $('deploy-back').onclick = backToPicker;
 $('local-start').onclick = async () => {
   $('error').textContent = '';
   logEl.classList.remove('hidden');
-  ($('local-back') as HTMLButtonElement).disabled = true;
+  button('local-back').disabled = true;
+  setLocalState('building');
   try {
     const r = await window.mat.startLocal();
-    if (!r.ok) { $('error').textContent = r.error; return; }
+    if (!r.ok) { $('error').textContent = r.error; setLocalState('idle'); return; }
     const wv = document.createElement('webview');
     wv.src = r.url;
     $('view').replaceChildren(wv);
+    setLocalState('running');
   } finally {
-    ($('local-back') as HTMLButtonElement).disabled = false;
+    button('local-back').disabled = false;
   }
+};
+
+$('local-stop').onclick = async () => {
+  $('error').textContent = '';
+  button('local-stop').disabled = true;
+  const r = await window.mat.stopLocal();
+  if (!r.ok) { $('error').textContent = r.error; button('local-stop').disabled = false; return; }
+  $('view').replaceChildren();
+  setLocalState('idle');
 };
 
 form.onsubmit = async (e) => {
   e.preventDefault();
   $('error').textContent = '';
   logEl.classList.remove('hidden');
-  ($('deploy-back') as HTMLButtonElement).disabled = true;
+  button('deploy-back').disabled = true;
   try {
     const values = Object.fromEntries(new FormData(form)) as Record<string, string>;
     const r = await window.mat.startDeploy(values);
     if (!r.ok) $('error').textContent = r.error;
     else logEl.textContent += `\nDeploy ${r.result}\n`;
   } finally {
-    ($('deploy-back') as HTMLButtonElement).disabled = false;
+    button('deploy-back').disabled = false;
   }
 };

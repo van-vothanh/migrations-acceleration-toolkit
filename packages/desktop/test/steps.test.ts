@@ -109,3 +109,14 @@ test('runLocal errors if compose exits early', async () => {
     /exited|Timed out/,
   );
 });
+
+test('stopLocal runs compose down from packages/infra', async () => {
+  const { ctx, calls } = setup('exit 0');
+  await steps.stopLocal(ctx, () => {});
+  assert.match(calls().join('\n'), /compose down/);
+});
+
+test('stopLocal throws when compose down fails', async () => {
+  const { ctx } = setup('exit 1');
+  await assert.rejects(steps.stopLocal(ctx, () => {}), /docker compose down failed/);
+});

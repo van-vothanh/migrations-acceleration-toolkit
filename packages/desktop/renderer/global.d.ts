@@ -9,11 +9,13 @@
 type DeployValues = Record<string, string>;
 
 type LocalStartResult = { ok: true; url: string } | { ok: false; error: string };
+type LocalStopResult = { ok: true } | { ok: false; error: string };
 type DeployStartResult = { ok: true; result: string } | { ok: false; error: string };
 
 interface MatApi {
   readContext: () => Promise<DeployValues>;
   startLocal: () => Promise<LocalStartResult>;
+  stopLocal: () => Promise<LocalStopResult>;
   startDeploy: (values: DeployValues) => Promise<DeployStartResult>;
   onLog: (cb: (chunk: string) => void) => void;
 }

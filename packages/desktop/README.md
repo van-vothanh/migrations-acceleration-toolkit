@@ -29,6 +29,9 @@ image defaults to `mat.cdkRunnerImage` in `package.json`; override with
 - **Run locally**: `docker info` preflight, bundle build in the runner image
   (exports `dist/`), `docker compose up --build`, polls
   `http://localhost:2022/api/healthcheck`, then embeds `http://localhost:4200`.
+  Start is disabled from the first click until Stop or a failure returns the UI
+  to idle; Stop runs `docker compose down` to remove the `mat-platform` and
+  `kiro-agent` containers.
 - **Deploy to AWS**: form prefilled from / saved to `packages/infra/cdk.context.json`
   (same keys and rules as `deploy.sh`). Preflight: `docker info`,
   `sts get-caller-identity`, `CDKToolkit` stack check (bootstrap only if
